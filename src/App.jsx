@@ -8,9 +8,8 @@ import Profile from "./pages/Profile";
 import InternshipForm from "./pages/InternshipForm";
 import InternshipStatus from "./pages/InternshipStatus";
 import Notifications from "./pages/Notifications";
-import CoordinatorDashboard from "./pages/CoordinatorDashboard";
 import ApprovalPage from "./pages/ApprovalPage";
-import Reports from "./pages/Reports";
+
 import ChatbotPage from "./pages/ChatbotPage";
 
 function App() {
@@ -72,16 +71,7 @@ function App() {
           }
         />
 
-        {/* Coordinator */}
-        <Route
-          path="/coordinator"
-          element={
-            <Layout>
-              <CoordinatorDashboard />
-            </Layout>
-          }
-        />
-
+        
         {/* Approval */}
         <Route
           path="/approval"
@@ -92,15 +82,7 @@ function App() {
           }
         />
 
-        {/* Reports */}
-        <Route
-          path="/reports"
-          element={
-            <Layout>
-              <Reports />
-            </Layout>
-          }
-        />
+     
 
         {/* Chatbot */}
         <Route

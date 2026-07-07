@@ -55,7 +55,7 @@ const Navbar = () => {
             <div className="flex items-center gap-3 cursor-pointer">
 
               <img
-                src="https://i.pravatar.cc/45"
+                src="https://ui-avatars.com/api/?name=Rahul+Sharma&background=2563eb&color=fff"
                 alt=""
                 className="w-12 h-12 rounded-full border-2 border-orange-500"
               />

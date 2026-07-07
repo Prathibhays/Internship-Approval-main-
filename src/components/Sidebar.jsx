@@ -230,19 +230,6 @@ isActive
 
 >
 
-<FaChartBar />
-
-Reports
-
-</NavLink>
-
-<NavLink
-
-to="/"
-
-className="flex items-center gap-4 px-8 py-4 mt-auto hover:bg-red-600"
-
->
 
 <FaSignOutAlt />
 
