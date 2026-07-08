@@ -1,37 +1,64 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+
+// Change these to your backend's actual endpoints
+const NOTIFICATIONS_URL = "http://localhost:5000/api/notifications";
+const MARK_ALL_READ_URL = "http://localhost:5000/api/notifications/mark-all-read";
 
 const Notifications = () => {
-  // Dummy notifications (replace with API data later)
-  const notifications = [
-    {
-      id: 1,
-      title: "Internship Approved",
-      message: "Your internship at Microsoft has been approved.",
-      date: "25 June 2026",
-      type: "success",
-    },
-    {
-      id: 2,
-      title: "Reminder",
-      message: "Please upload your offer letter before 30 June.",
-      date: "24 June 2026",
-      type: "warning",
-    },
-    {
-      id: 3,
-      title: "Evaluation Pending",
-      message: "Your manager has not submitted the evaluation yet.",
-      date: "20 June 2026",
-      type: "info",
-    },
-    {
-      id: 4,
-      title: "Chatbot Update",
-      message: "New internship FAQs have been added.",
-      date: "18 June 2026",
-      type: "default",
-    },
-  ];
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [marking, setMarking] = useState(false);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  const fetchNotifications = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await axios.get(NOTIFICATIONS_URL, {
+        withCredentials: true, // remove if you're using token auth instead
+      });
+
+      // Expecting the backend to return an array of:
+      // { id, title, message, date, type, read }
+      setNotifications(response.data || []);
+    } catch (err) {
+      console.log(err);
+      const message =
+        err.response?.data?.message || "Unable to load notifications.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    setMarking(true);
+
+    try {
+      await axios.patch(MARK_ALL_READ_URL, {}, { withCredentials: true });
+
+      // Reflect the change locally without needing a full refetch
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, read: true }))
+      );
+    } catch (err) {
+      console.log(err);
+      setError("Could not mark notifications as read. Please try again.");
+    } finally {
+      setMarking(false);
+    }
+  };
+
+  const goToDashboard = () => {
+    // If you're using react-router-dom, swap this for: navigate("/dashboard")
+    window.location.href = "/dashboard";
+  };
 
   const getColor = (type) => {
     switch (type) {
@@ -49,39 +76,70 @@ const Notifications = () => {
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <div className="max-w-5xl mx-auto bg-white shadow-lg rounded-xl p-8">
-
         <h1 className="text-3xl font-bold text-blue-700 mb-8">
           Notifications
         </h1>
 
-        <div className="space-y-5">
-          {notifications.map((item) => (
-            <div
-              key={item.id}
-              className={`border-l-4 p-5 rounded-lg shadow ${getColor(item.type)}`}
+        {/* Error state */}
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg flex items-center justify-between">
+            <span>{error}</span>
+            <button
+              onClick={fetchNotifications}
+              className="text-sm font-semibold underline"
             >
-              <div className="flex justify-between items-center">
-                <h2 className="text-lg font-semibold">{item.title}</h2>
-                <span className="text-sm text-gray-500">{item.date}</span>
-              </div>
+              Retry
+            </button>
+          </div>
+        )}
 
-              <p className="text-gray-700 mt-2">
-                {item.message}
-              </p>
-            </div>
-          ))}
-        </div>
+        {/* Loading state */}
+        {loading && (
+          <p className="text-gray-500">Loading notifications...</p>
+        )}
+
+        {/* Empty state */}
+        {!loading && !error && notifications.length === 0 && (
+          <p className="text-gray-500">You have no notifications yet.</p>
+        )}
+
+        {/* Notifications list */}
+        {!loading && notifications.length > 0 && (
+          <div className="space-y-5">
+            {notifications.map((item) => (
+              <div
+                key={item.id}
+                className={`border-l-4 p-5 rounded-lg shadow ${getColor(
+                  item.type
+                )} ${item.read ? "opacity-60" : ""}`}
+              >
+                <div className="flex justify-between items-center">
+                  <h2 className="text-lg font-semibold">{item.title}</h2>
+                  <span className="text-sm text-gray-500">{item.date}</span>
+                </div>
+
+                <p className="text-gray-700 mt-2">{item.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-8 flex gap-4">
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
-            Mark All as Read
+          <button
+            onClick={markAllAsRead}
+            disabled={marking || notifications.length === 0}
+            className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-6 py-2 rounded-lg"
+          >
+            {marking ? "Marking..." : "Mark All as Read"}
           </button>
 
-          <button className="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg">
+          <button
+            onClick={goToDashboard}
+            className="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg"
+          >
             Back to Dashboard
           </button>
         </div>
-
       </div>
     </div>
   );

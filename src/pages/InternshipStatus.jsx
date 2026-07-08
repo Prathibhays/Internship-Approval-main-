@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   FaBuilding,
   FaUserTie,
@@ -13,321 +13,268 @@ import {
 
 import "./InternshipStatus.css";
 
+// Change this to your backend's actual endpoint
+const API_URL = "http://localhost:5000/api/internships/status";
+
 const InternshipStatus = () => {
-  const internship = {
-    company: "Microsoft",
-    role: "Software Development Intern",
-    status: "Approved",
-    startDate: "01 July 2026",
-    endDate: "31 August 2026",
-    coordinator: "Dr. Anitha",
-    evaluation: "Pending",
-    credits: 4,
-    duration: "2 Months",
+  const [internship, setInternship] = useState(null);
+  const [timeline, setTimeline] = useState([]);
+  const [progress, setProgress] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    fetchStatus();
+  }, []);
+
+  const fetchStatus = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include", // include if your backend uses cookie/session auth
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to load internship status.");
+      }
+
+      const data = await response.json();
+
+      // Expecting the backend to return: { internship, timeline, progress }
+      setInternship(data.internship);
+      setTimeline(data.timeline || []);
+      setProgress(data.progress ?? 0);
+    } catch (err) {
+      setError(err.message || "Something went wrong while fetching status.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const progress = 75;
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const response = await fetch(`${API_URL}/report`, {
+        method: "GET",
+        credentials: "include",
+      });
 
-  const timeline = [
-    {
-      title: "Application Submitted",
-      date: "26 June 2026",
-      completed: true,
-    },
-    {
-      title: "Coordinator Review",
-      date: "27 June 2026",
-      completed: true,
-    },
-    {
-      title: "Approved",
-      date: "29 June 2026",
-      completed: true,
-    },
-    {
-      title: "Evaluation Pending",
-      date: "Waiting",
-      completed: false,
-    },
-  ];
+      if (!response.ok) {
+        throw new Error("Report download failed.");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "internship-report.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || "Could not download the report.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="status-page">
+        <p>Loading internship status...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="status-page">
+        <p className="error-message">{error}</p>
+        <button className="secondary-btn" onClick={fetchStatus}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!internship) {
+    return (
+      <div className="status-page">
+        <p>No internship record found.</p>
+      </div>
+    );
+  }
+
+  const statusClass = internship.status?.toLowerCase() || "pending";
+  const evaluationClass = internship.evaluation?.toLowerCase() || "pending";
 
   return (
     <div className="status-page">
-
       {/* Header */}
-
       <div className="page-header">
-
         <div>
-
           <h1>Internship Status</h1>
-
           <p>
             Track your internship approval, evaluation and overall progress.
           </p>
-
         </div>
 
-        <button className="download-btn">
-
+        <button
+          className="download-btn"
+          onClick={handleDownload}
+          disabled={downloading}
+        >
           <FaDownload />
-
-          Download Letter
-
+          {downloading ? "Preparing..." : "Download Report"}
         </button>
-
       </div>
 
       {/* Statistics */}
-
       <div className="stats-grid">
-
         <div className="stat-card">
-
           <FaCheckCircle className="stat-icon green" />
-
           <div>
-
             <h3>Status</h3>
-
-            <span>Approved</span>
-
+            <span>{internship.status}</span>
           </div>
-
         </div>
 
         <div className="stat-card">
-
           <FaCalendarAlt className="stat-icon orange" />
-
           <div>
-
             <h3>Duration</h3>
-
             <span>{internship.duration}</span>
-
           </div>
-
         </div>
 
         <div className="stat-card">
-
           <FaUniversity className="stat-icon blue" />
-
           <div>
-
             <h3>Credits</h3>
-
             <span>{internship.credits}</span>
-
           </div>
-
         </div>
 
         <div className="stat-card">
-
           <FaClock className="stat-icon purple" />
-
           <div>
-
-            <h3>Evaluation</h3>
-
-            <span>{internship.evaluation}</span>
-
+            <h3>Progress</h3>
+            <span>{progress}%</span>
           </div>
-
         </div>
+      </div>
 
+      {/* Progress bar */}
+      <div className="progress-bar-track">
+        <div
+          className="progress-bar-fill"
+          style={{ width: `${progress}%` }}
+        />
       </div>
 
       {/* Main Grid */}
-
       <div className="details-grid">
-
         {/* Internship Details */}
-
         <div className="card">
-
           <div className="card-header">
-
             <FaBuilding />
-
             <h2>Internship Details</h2>
-
           </div>
 
           <div className="info-row">
-
             <span>Company</span>
-
             <strong>{internship.company}</strong>
-
           </div>
 
           <div className="info-row">
-
             <span>Role</span>
-
             <strong>{internship.role}</strong>
-
           </div>
 
           <div className="info-row">
-
             <span>Start Date</span>
-
             <strong>{internship.startDate}</strong>
-
           </div>
 
           <div className="info-row">
-
             <span>End Date</span>
-
             <strong>{internship.endDate}</strong>
-
           </div>
-
         </div>
 
         {/* Approval */}
-
         <div className="card">
-
           <div className="card-header">
-
             <FaUserTie />
-
             <h2>Approval Details</h2>
-
           </div>
 
           <div className="info-row">
-
             <span>Status</span>
-
-            <span className="badge approved">
-
-              Approved
-
+            <span className={`badge ${statusClass}`}>
+              {internship.status}
             </span>
-
           </div>
 
           <div className="info-row">
-
             <span>Coordinator</span>
-
             <strong>{internship.coordinator}</strong>
-
           </div>
 
           <div className="info-row">
-
             <span>Evaluation</span>
-
-            <span className="badge pending">
-
-              Pending
-
+            <span className={`badge ${evaluationClass}`}>
+              {internship.evaluation}
             </span>
-
           </div>
-
         </div>
-
-      </div>
-
-      {/* Progress */}
-
-      <div className="card progress-card">
-
-        <div className="card-header">
-
-          <FaClock />
-
-          <h2>Overall Progress</h2>
-
-        </div>
-
-        <div className="progress-bar">
-
-          <div
-            className="progress-fill"
-            style={{ width: `${progress}%` }}
-          ></div>
-
-        </div>
-
-        <p>{progress}% Completed</p>
-
       </div>
 
       {/* Timeline */}
-
-      <div className="card">
-
+      <div className="card timeline-card">
         <div className="card-header">
-
-          <FaCheckCircle />
-
-          <h2>Approval Timeline</h2>
-
+          <FaClock />
+          <h2>Timeline</h2>
         </div>
 
-        <div className="timeline">
-
-          {timeline.map((item, index) => (
-
-            <div className="timeline-item" key={index}>
-
-              <div
-                className={
-                  item.completed
-                    ? "circle completed"
-                    : "circle pending"
-                }
-              >
-                {item.completed ? "✓" : ""}
+        <ul className="timeline-list">
+          {timeline.map((step, index) => (
+            <li
+              key={index}
+              className={`timeline-step ${
+                step.completed ? "completed" : "pending"
+              }`}
+            >
+              <span className="timeline-dot" />
+              <div>
+                <strong>{step.title}</strong>
+                <span className="timeline-date">{step.date}</span>
               </div>
-
-              <div className="timeline-content">
-
-                <h3>{item.title}</h3>
-
-                <span>{item.date}</span>
-
-              </div>
-
-            </div>
-
+            </li>
           ))}
-        </div>
-
+        </ul>
       </div>
 
       {/* Buttons */}
-
       <div className="button-group">
-
         <button className="primary-btn">
-
           <FaFileAlt />
-
           View Internship Details
-
         </button>
-
         <button className="secondary-btn">
-
           <FaArrowLeft />
-
           Back to Dashboard
-
         </button>
-
       </div>
-
     </div>
   );
 };

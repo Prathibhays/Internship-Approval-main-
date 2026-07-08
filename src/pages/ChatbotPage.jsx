@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import './ChatbotPage.css'
 
 const ChatbotPage = () => {
   const [messages, setMessages] = useState([

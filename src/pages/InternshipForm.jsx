@@ -1,9 +1,20 @@
 import { useState } from "react";
+import './InternshipForm.css'
+
+// 📅 Helper function to calculate minimum weeks ahead
+const addWeeks = (dateString, weeks) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  date.setDate(date.getDate() + weeks * 7);
+  return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
+};
 
 export default function InternshipForm() {
   const [form, setForm] = useState({
     studentName: "",
     studentEmail: "",
+    srn: "",  // Fixed missing initial state from your template
+    sgpa: "", // Fixed missing initial state from your template
     startDate: "",
     endDate: "",
     campus: "On Campus",
@@ -21,16 +32,28 @@ export default function InternshipForm() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setForm((prev) => {
+      const updatedForm = { ...prev, [name]: value };
+
+      // 🔒 Validation Rule: Reset invalid end dates if start date moves ahead
+      if (name === 'startDate' && updatedForm.endDate) {
+        const minAllowedDate = addWeeks(value, 6); // Set to 6 weeks duration constraint
+        if (updatedForm.endDate < minAllowedDate) {
+          updatedForm.endDate = ''; // Auto-clear if constraint is breached
+        }
+      }
+
+      return updatedForm;
+    });
   };
 
   const submit = (e) => {
     e.preventDefault();
     console.log(form);
   };
+
+  // Enforces 6 weeks. Adjust the number 6 below to change the duration window.
+  const minEndDate = form.startDate ? addWeeks(form.startDate, 6) : '';
 
   return (
     <div className="max-w-5xl mx-auto p-8 bg-white rounded-xl shadow-lg">
@@ -41,7 +64,6 @@ export default function InternshipForm() {
       <form onSubmit={submit} className="space-y-6">
 
         {/* Student Details */}
-
         <div className="grid md:grid-cols-2 gap-5">
           <input
             type="text"
@@ -62,28 +84,60 @@ export default function InternshipForm() {
           />
         </div>
 
-        {/* Dates */}
-
         <div className="grid md:grid-cols-2 gap-5">
           <input
-            type="date"
-            name="startDate"
-            value={form.startDate}
+            type="text"
+            name="srn"
+            placeholder="Enter SRN"
+            value={form.srn || ""}
             onChange={handleChange}
             className="border rounded-lg p-3"
           />
 
           <input
-            type="date"
-            name="endDate"
-            value={form.endDate}
+            type="number"
+            name="cgpa"
+            placeholder=" Enter your GPA"
+            value={form.sgpa || ""}
             onChange={handleChange}
             className="border rounded-lg p-3"
           />
         </div>
 
-        {/* Campus */}
+        {/* Dates section with 6-week constraint */}
+        <div className="grid md:grid-cols-2 gap-5">
+          {/* Start Date Box */}
+          <div className="relative">
+            <label className="absolute -top-2 left-3 bg-white px-1 text-xs text-gray-600">
+              Start Date
+            </label>
+            <input 
+              type="date" 
+              name="startDate" 
+              value={form.startDate} 
+              onChange={handleChange} 
+              className="border rounded-lg p-3 w-full" 
+            />
+          </div>
 
+          {/* End Date Box */}
+          <div className="relative">
+            <label className="absolute -top-2 left-3 bg-white px-1 text-xs text-gray-600">
+              End Date (Min 6 weeks)
+            </label>
+            <input 
+              type="date" 
+              name="endDate" 
+              value={form.endDate} 
+              onChange={handleChange} 
+              min={minEndDate} // Gray out illegal dates
+              disabled={!form.startDate} // Prevent selection before start date is set
+              className="border rounded-lg p-3 w-full disabled:bg-gray-100 disabled:cursor-not-allowed" 
+            />
+          </div>
+        </div>
+
+        {/* Campus */}
         <select
           name="campus"
           value={form.campus}
@@ -95,14 +149,12 @@ export default function InternshipForm() {
         </select>
 
         {/* Company Details */}
-
         {form.campus === "Off Campus" && (
           <div className="grid md:grid-cols-2 gap-5">
-
             <input
               type="text"
               name="company"
-              placeholder="Company Name"
+              placeholder="Company/ Institution Name"
               value={form.company}
               onChange={handleChange}
               className="border rounded-lg p-3"
@@ -120,7 +172,7 @@ export default function InternshipForm() {
             <input
               type="text"
               name="managerName"
-              placeholder="Manager Name"
+              placeholder="Manager/ Supervisor Name"
               value={form.managerName}
               onChange={handleChange}
               className="border rounded-lg p-3"
@@ -129,17 +181,15 @@ export default function InternshipForm() {
             <input
               type="email"
               name="managerEmail"
-              placeholder="Manager Email"
+              placeholder="Manager/ Supervisor Email"
               value={form.managerEmail}
               onChange={handleChange}
               className="border rounded-lg p-3"
             />
-
           </div>
         )}
 
         {/* Paid / Unpaid */}
-
         <select
           name="internshipNature"
           value={form.internshipNature}
@@ -151,7 +201,6 @@ export default function InternshipForm() {
         </select>
 
         {/* Stipend */}
-
         {form.internshipNature === "Paid" && (
           <input
             type="number"
@@ -164,7 +213,6 @@ export default function InternshipForm() {
         )}
 
         {/* Category */}
-
         <select
           name="category"
           value={form.category}
@@ -173,12 +221,9 @@ export default function InternshipForm() {
         >
           <option>Industry</option>
           <option>Research</option>
-          <option>IIT/NIT/IIIT</option>
-          <option>Others</option>
         </select>
 
         {/* Research Center */}
-
         {form.category === "Research" && (
           <select
             name="researchCenter"
@@ -187,17 +232,20 @@ export default function InternshipForm() {
             className="border rounded-lg p-3 w-full"
           >
             <option value="">Select Research Centre</option>
-            <option value="CCBBD">C-CBBD</option>
+            <option value="CCBD">CCBD</option>
             <option value="ISFCR">ISFCR</option>
             <option value="CSDML">CSDML</option>
-            <option value="CRI">CRI</option>
+            <option value="PiLabs">Pi Labs</option>
+            <option value="CHeal">CHeal</option>
+            <option value="IOT">IOT</option>
+            <option value="PVL Labs">PVL Labs</option>
+            <option value="RAAS">RAAS</option>
             <option value="Other">Other</option>
           </select>
         )}
 
         {/* Other Research Center */}
-
-        {form.researchCenter === "Other" && (
+        {form.category === "Research" && form.researchCenter === "Other" && (
           <input
             type="text"
             name="otherResearchCenter"
@@ -209,7 +257,6 @@ export default function InternshipForm() {
         )}
 
         {/* Submit */}
-
         <button
           type="submit"
           className="w-full bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-lg font-semibold text-lg"
